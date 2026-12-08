@@ -1,100 +1,130 @@
-from flask import Flask, render_template, request
+
+import os
 import pickle
-import numpy as np
-class WineQualityApp:
-    # Constructor
-    def __init__(self, model_path):
-        self.app = Flask(__name__)
-        self.model_path = model_path
-        self.model = None
-        self.columns = []
-        self.class_mapping = {}
-        self.load_model()
-        self.configure_routes()
-    # Load trained model
+import pandas as pd
+
+from flask import Flask, render_template, request
+
+
+class WineQualityWebApp:
+
+    def __init__(self):
+        try:
+            self.app = Flask(__name__)
+
+            base_path = os.path.dirname(
+                os.path.abspath(__file__)
+            )
+
+            self.model_path = os.path.join(
+                base_path,
+                "wine_quality_model.pkl"
+            )
+
+            self.model = None
+            self.feature_names = []
+            self.metrics = {}
+
+            self.load_model()
+            self.create_routes()
+
+        except Exception as e:
+            print("Initialization Error:", e)
+            raise
+
     def load_model(self):
         try:
             with open(self.model_path, "rb") as file:
-                model_data = pickle.load(file)
-            self.model = model_data["model"]
-            self.columns = model_data["columns"]
-            self.class_mapping = model_data["class_mapping"]
-            print("Model loaded successfully!")
-        except FileNotFoundError:
-            print("Error: Model file not found!")
+                saved_data = pickle.load(file)
+
+            if isinstance(saved_data, dict):
+                self.model = saved_data["model"]
+                self.feature_names = saved_data["features"]
+                self.metrics = saved_data.get("metrics", {})
+
+            else:
+                self.model = saved_data
+
+            print("Model Loaded Successfully!")
+            print("Features:", self.feature_names)
+
+        except Exception as e:
+            print("Model Loading Error:", e)
             raise
-        except Exception as error:
-            print("Error loading model:", error)
-            raise
-    # Home page route
-    def home(self):
-        return render_template(
-            "index.html",
-            columns=self.columns
-        )
-    # Prediction route
-    def predict(self):
+
+    def create_routes(self):
         try:
-            input_values = []
-            for column in self.columns:
-                value = request.form.get(column)
-                if value is None or value.strip() == "":
-                    raise ValueError(
-                        f"Please enter a value for {column}"
+
+            @self.app.route("/")
+            def home():
+                try:
+                    return render_template(
+                        "index.html",
+                        features=self.feature_names,
+                        metrics=self.metrics
                     )
-                input_values.append(float(value))
-            input_data = np.array(
-                input_values
-            ).reshape(1, -1)
-            # Make prediction
-            prediction = self.model.predict(input_data)[0]
-            # Get prediction probability
-            probabilities = self.model.predict_proba(input_data)[0]
-            confidence = probabilities[int(prediction)] * 100
-            result = self.class_mapping[int(prediction)]
-            return render_template(
-                "index.html",
-                columns=self.columns,
-                prediction=result,
-                confidence=round(confidence, 2),
-                input_values=request.form
-            )
-        except ValueError as error:
-            return render_template(
-                "index.html",
-                columns=self.columns,
-                error=str(error),
-                input_values=request.form
-            )
-        except Exception as error:
-            return render_template(
-                "index.html",
-                columns=self.columns,
-                error=f"Prediction error: {error}",
-                input_values=request.form
-            )
-    # Configure Flask routes
-    def configure_routes(self):
-        self.app.add_url_rule(
-            "/",
-            view_func=self.home,
-            methods=["GET"]
-        )
-        self.app.add_url_rule(
-            "/predict",
-            view_func=self.predict,
-            methods=["POST"]
-        )
-    # Run Flask application
-    def run(self):
-        self.app.run(
-            host="127.0.0.1",
-            port=5000,
-            debug=True
-        )
-# Creating object
+
+                except Exception as e:
+                    print("Home Page Error:", e)
+                    return "Unable to load home page.", 500
+
+            @self.app.route("/predict", methods=["POST"])
+            def predict():
+                try:
+                    input_values = []
+
+                    for feature in self.feature_names:
+                        value = float(request.form[feature])
+                        input_values.append(value)
+
+                    input_data = pd.DataFrame(
+                        [input_values],
+                        columns=self.feature_names
+                    )
+
+                    prediction = self.model.predict(input_data)
+
+                    return render_template(
+                        "index.html",
+                        features=self.feature_names,
+                        metrics=self.metrics,
+                        prediction=int(prediction[0])
+                    )
+
+                except Exception as e:
+                    print("Prediction Error:", e)
+
+                    return render_template(
+                        "index.html",
+                        features=self.feature_names,
+                        metrics=self.metrics,
+                        error=str(e)
+                    ), 400
+
+        except Exception as e:
+            print("Route Creation Error:", e)
+            raise
+
+
+try:
+    web_app = WineQualityWebApp()
+    app = web_app.app
+
+except Exception as e:
+    print("Flask Application Error:", e)
+    raise
+
+
 if __name__ == "__main__":
-    wine_app = WineQualityApp(
-        model_path="wine_quality_model.pkl"
-    )
-    wine_app.run()
+    try:
+        port = int(os.environ.get("PORT", 5000))
+
+        app.run(
+            host="0.0.0.0",
+            port=port,
+            debug=False
+        )
+
+    except Exception as e:
+        print("Application Running Error:", e)
+
