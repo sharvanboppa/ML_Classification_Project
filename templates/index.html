@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Wine Quality Classification</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>Wine Quality Classification</h1>
+            <p>Machine Learning Based Prediction System</p>
+        </header>
+
+        <main class="form-container">
+
+            <h2>Enter Wine Characteristics</h2>
+
+            <p class="description">
+                Enter the chemical properties of wine to predict
+                its quality using Machine Learning.
+            </p>
+
+            <form action="/predict" method="POST">
+
+                <div class="input-grid">
+
+                    <div class="input-group">
+                        <label>Fixed Acidity</label>
+                        <input type="number" step="any"
+                               name="fixed acidity"
+                               placeholder="Enter fixed acidity"
+                               value="{{ input_values.get('fixed acidity', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Volatile Acidity</label>
+                        <input type="number" step="any"
+                               name="volatile acidity"
+                               placeholder="Enter volatile acidity"
+                               value="{{ input_values.get('volatile acidity', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Citric Acid</label>
+                        <input type="number" step="any"
+                               name="citric acid"
+                               placeholder="Enter citric acid"
+                               value="{{ input_values.get('citric acid', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Residual Sugar</label>
+                        <input type="number" step="any"
+                               name="residual sugar"
+                               placeholder="Enter residual sugar"
+                               value="{{ input_values.get('residual sugar', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Chlorides</label>
+                        <input type="number" step="any"
+                               name="chlorides"
+                               placeholder="Enter chlorides"
+                               value="{{ input_values.get('chlorides', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Free Sulfur Dioxide</label>
+                        <input type="number" step="any"
+                               name="free sulfur dioxide"
+                               placeholder="Enter free sulfur dioxide"
+                               value="{{ input_values.get('free sulfur dioxide', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Total Sulfur Dioxide</label>
+                        <input type="number" step="any"
+                               name="total sulfur dioxide"
+                               placeholder="Enter total sulfur dioxide"
+                               value="{{ input_values.get('total sulfur dioxide', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Density</label>
+                        <input type="number" step="any"
+                               name="density"
+                               placeholder="Enter density"
+                               value="{{ input_values.get('density', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>pH</label>
+                        <input type="number" step="any"
+                               name="pH"
+                               placeholder="Enter pH"
+                               value="{{ input_values.get('pH', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Sulphates</label>
+                        <input type="number" step="any"
+                               name="sulphates"
+                               placeholder="Enter sulphates"
+                               value="{{ input_values.get('sulphates', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Alcohol</label>
+                        <input type="number" step="any"
+                               name="alcohol"
+                               placeholder="Enter alcohol"
+                               value="{{ input_values.get('alcohol', '') if input_values else '' }}"
+                               required>
+                    </div>
+
+                </div>
+
+                <button type="submit">
+                    Predict Wine Quality
+                </button>
+
+            </form>
+
+            {% if prediction %}
+
+            <div class="result success">
+                <h2>Prediction Result</h2>
+                <h3>{{ prediction }}</h3>
+                <p>Confidence: <strong>{{ confidence }}%</strong></p>
+            </div>
+
+            {% endif %}
+
+            {% if error %}
+
+            <div class="result error">
+                <h2>Error</h2>
+                <p>{{ error }}</p>
+            </div>
+
+            {% endif %}
+
+        </main>
+
+        <footer>
+            <p>Wine Quality Classification</p>
+            <p>Developed using Python, Flask and Random Forest</p>
+        </footer>
+
+    </div>
+
+</body>
+</html>
