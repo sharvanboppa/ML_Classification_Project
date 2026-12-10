@@ -1,61 +1,28 @@
-# Wine Quality Classification 🍷
+# 🍷 Wine Quality Classification using KNN
 
-## Project Overview
+## 📌 Project Overview
 
-The Wine Quality Classification project is a Machine Learning application that predicts wine quality based on its physicochemical properties.
+This project predicts wine quality based on its physicochemical properties using a Machine Learning classification algorithm called **K-Nearest Neighbors (KNN)**.
 
-The model uses the Wine Quality dataset and a Random Forest Classifier to classify wine quality from 11 input features.
+The project includes a Best K Selection process that tests different values of K and selects the value with the highest validation accuracy.
 
-The project also includes a Flask-based web application that allows users to enter wine properties and get a predicted quality.
+A Flask-based web application allows users to enter wine properties and receive a predicted wine quality.
 
-## Objectives
+## 🎯 Project Objectives
 
-- Load and preprocess the Wine Quality dataset.
+- Load and process the Wine Quality dataset.
 - Remove unnecessary columns such as `Id`.
-- Identify independent and dependent variables.
+- Separate independent and dependent variables.
 - Split the dataset into training and testing sets.
-- Train a Random Forest Classification model.
-- Evaluate the model using Accuracy, Mean Squared Error (MSE), and Root Mean Squared Error (RMSE).
+- Apply feature scaling using StandardScaler.
+- Find the best K value using a loop.
+- Train a KNN classification model.
+- Evaluate the model using classification metrics.
 - Save and load the trained model using Pickle.
-- Build a web application using Flask.
+- Develop a web application using Flask.
 - Deploy the application using Render.
 
-## Technologies Used
-
-- **Programming Language:** Python
-- **Libraries:** Pandas, NumPy, Scikit-learn
-- **Machine Learning Algorithm:** Random Forest Classifier
-- **Web Framework:** Flask
-- **Frontend:** HTML, CSS
-- **Model Serialization:** Pickle
-- **Deployment:** Render
-- **Version Control:** Git and GitHub
-
-## Dataset
-
-The project uses the Wine Quality dataset (`WineQT.csv`).
-
-The dataset contains physicochemical properties of wine samples.
-
-### Input Features
-
-1. Fixed Acidity
-2. Volatile Acidity
-3. Citric Acid
-4. Residual Sugar
-5. Chlorides
-6. Free Sulfur Dioxide
-7. Total Sulfur Dioxide
-8. Density
-9. pH
-10. Sulphates
-11. Alcohol
-
-**Target Variable:** `quality`
-
-The `Id` column is removed during preprocessing.
-
-## Project Structure
+## 📂 Project Structure
 
 ```text
 ML_Classification_Project/
@@ -73,11 +40,109 @@ ML_Classification_Project/
 ├── app.py
 ├── requirements.txt
 ├── Procfile
+├── .python-version
 ├── .gitignore
 └── README.md
 ```
 
-## Installation and Setup
+## 📊 Dataset Information
+
+**Dataset:** Wine Quality Dataset (WineQT.csv)
+
+The dataset contains physicochemical properties of wine and its quality score.
+
+### Input Features
+
+1. Fixed Acidity
+2. Volatile Acidity
+3. Citric Acid
+4. Residual Sugar
+5. Chlorides
+6. Free Sulfur Dioxide
+7. Total Sulfur Dioxide
+8. Density
+9. pH
+10. Sulphates
+11. Alcohol
+
+**Target Variable:** Quality
+
+The `Id` column is removed during data preprocessing.
+
+## 🛠️ Technologies Used
+
+- Python
+- Pandas
+- NumPy
+- Scikit-learn
+- Flask
+- HTML
+- CSS
+- Pickle
+- Git and GitHub
+- Render
+
+## 🤖 Machine Learning Algorithm
+
+### K-Nearest Neighbors (KNN)
+
+KNN is a supervised Machine Learning algorithm used for classification.
+
+It predicts the class of a new data point based on the classes of its nearest neighboring data points.
+
+### Best K Selection
+
+The project uses a loop to test K values from 1 to 30.
+
+- Train a KNN model for each K value.
+- Predict validation data.
+- Calculate validation accuracy.
+- Compare the accuracy values.
+- Select the K value with the highest validation accuracy.
+
+The selected K value is used to train the final model.
+
+### Feature Scaling
+
+StandardScaler is applied before KNN because the algorithm uses distances to identify neighboring data points.
+
+A Scikit-learn Pipeline combines feature scaling and KNN classification.
+
+## 📈 Model Evaluation
+
+The model is evaluated using:
+
+- Confusion Matrix
+- Accuracy Score
+- Classification Report
+- Mean Squared Error (MSE)
+- Root Mean Squared Error (RMSE)
+
+The test dataset is kept separate during best K selection and used for final evaluation.
+
+## 💾 Model Saving and Loading
+
+The trained model is saved using Python Pickle.
+
+**Model file:** `wine_quality_model.pkl`
+
+The saved file contains:
+
+- Trained KNN model and scaler
+- Input feature names
+- Model evaluation metrics
+- Selected best K value
+
+## 🌐 Web Application
+
+The Flask web application provides an interface where users can:
+
+1. Enter the 11 wine physicochemical properties.
+2. Submit the input values.
+3. Receive the predicted wine quality.
+4. View the best K value and model evaluation metrics.
+
+## ⚙️ Installation and Execution
 
 ### 1. Clone the Repository
 
@@ -85,7 +150,7 @@ ML_Classification_Project/
 git clone https://github.com/sharvanboppa/ML_Classification_Project.git
 ```
 
-### 2. Navigate to the Project Directory
+### 2. Navigate to the Project Folder
 
 ```bash
 cd ML_Classification_Project
@@ -99,73 +164,43 @@ python -m venv .venv
 
 ### 4. Activate the Virtual Environment
 
-For Windows:
+**Windows PowerShell:**
 
-```bash
-.venv\Scripts\activate
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-### 5. Install Required Libraries
+### 5. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-## Model Training
-
-Run the following command to preprocess the dataset, train the model, evaluate its performance, and save the trained model.
+### 6. Train the Model
 
 ```bash
 python main.py
 ```
 
-The trained model is saved as a Pickle file:
+This executes data preprocessing, best K selection, model training, evaluation and model saving.
 
-```text
-wine_quality_model.pkl
-```
-
-## Run the Flask Web Application
-
-After training the model, start the Flask application:
+### 7. Run the Flask Application
 
 ```bash
 python app.py
 ```
 
-Open your browser and visit:
+### 8. Open the Website
+
+Visit:
 
 ```text
 http://127.0.0.1:5000
 ```
 
-Enter the wine properties in the form and click the Predict button to view the predicted wine quality.
+## 🚀 Deployment
 
-## Model Evaluation
-
-The model performance is evaluated using:
-
-- **Accuracy Score:** Measures the percentage of correctly classified predictions.
-- **Mean Squared Error (MSE):** Measures the average squared difference between actual and predicted values.
-- **Root Mean Squared Error (RMSE):** Represents the square root of MSE.
-
-## Machine Learning Algorithm
-
-**Random Forest Classifier**
-
-Random Forest is an ensemble learning algorithm that combines multiple decision trees to improve prediction performance and reduce overfitting.
-
-It is used in this project to predict wine quality based on its chemical properties.
-
-## Deployment
-
-The Flask web application can be deployed on Render.
-
-1. Push the project to GitHub.
-2. Sign in to Render.
-3. Create a new Web Service.
-4. Connect the GitHub repository.
-5. Configure the following commands:
+The application is deployed using Render.
 
 **Build Command:**
 
@@ -179,15 +214,28 @@ pip install -r requirements.txt && python main.py
 gunicorn app:app
 ```
 
-6. Deploy the application and access it using the generated Render URL.
+The model is generated during the Render build process before the Flask application starts.
 
-## Author
+## 📌 Key Features
+
+- Automated Best K Selection
+- KNN Classification
+- Feature Scaling
+- Model Evaluation
+- Pickle Model Persistence
+- Flask Web Interface
+- Responsive HTML and CSS Design
+- GitHub Version Control
+- Render Deployment
+
+## 👨‍💻 Author
 
 **Sharvan Boppa**
 
-- GitHub: [sharvanboppa](https://github.com/sharvanboppa)
-- LinkedIn: [Sharvan Boppa](https://linkedin.com/in/sharvan-boppa)
+GitHub: https://github.com/sharvanboppa
+
+LinkedIn: https://www.linkedin.com/in/sharvanboppa/
 
 ---
 
-⭐ If you find this project useful, feel free to explore the repository!
+⭐ If you find this project useful, feel free to explore the repository.
