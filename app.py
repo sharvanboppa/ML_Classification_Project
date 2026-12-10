@@ -9,12 +9,11 @@ from flask import Flask, render_template, request
 class WineQualityWebApp:
 
     def __init__(self):
+
         try:
             self.app = Flask(__name__)
 
-            base_path = os.path.dirname(
-                os.path.abspath(__file__)
-            )
+            base_path = os.path.dirname(os.path.abspath(__file__))
 
             self.model_path = os.path.join(
                 base_path,
@@ -22,109 +21,118 @@ class WineQualityWebApp:
             )
 
             self.model = None
-            self.feature_names = []
+            self.features = []
             self.metrics = {}
+            self.best_k = None
 
             self.load_model()
             self.create_routes()
 
         except Exception as e:
-            print("Initialization Error:", e)
+            print("Application Initialization Error:", e)
             raise
 
+    # Load saved KNN model
     def load_model(self):
+
         try:
             with open(self.model_path, "rb") as file:
                 saved_data = pickle.load(file)
 
-            if isinstance(saved_data, dict):
-                self.model = saved_data["model"]
-                self.feature_names = saved_data["features"]
-                self.metrics = saved_data.get("metrics", {})
+            self.model = saved_data["model"]
+            self.features = saved_data["features"]
+            self.metrics = saved_data["metrics"]
+            self.best_k = saved_data["best_k"]
 
-            else:
-                self.model = saved_data
-
-            print("Model Loaded Successfully!")
-            print("Features:", self.feature_names)
+            print("KNN model loaded successfully!")
+            print("Best K:", self.best_k)
 
         except Exception as e:
             print("Model Loading Error:", e)
             raise
 
+    # Create website routes
     def create_routes(self):
+
         try:
 
             @self.app.route("/")
             def home():
-                try:
-                    return render_template(
-                        "index.html",
-                        features=self.feature_names,
-                        metrics=self.metrics
-                    )
 
-                except Exception as e:
-                    print("Home Page Error:", e)
-                    return "Unable to load home page.", 500
+                return render_template(
+                    "index.html",
+                    features=self.features,
+                    metrics=self.metrics,
+                    prediction=None,
+                    error=None
+                )
 
             @self.app.route("/predict", methods=["POST"])
             def predict():
+
                 try:
                     input_values = []
 
-                    for feature in self.feature_names:
-                        value = float(request.form[feature])
-                        input_values.append(value)
+                    for feature in self.features:
+
+                        value = request.form.get(feature, "").strip()
+
+                        if not value:
+                            raise ValueError(
+                                f"Please enter a value for {feature}."
+                            )
+
+                        input_values.append(float(value))
 
                     input_data = pd.DataFrame(
                         [input_values],
-                        columns=self.feature_names
+                        columns=self.features
                     )
 
-                    prediction = self.model.predict(input_data)
+                    prediction = self.model.predict(input_data)[0]
 
                     return render_template(
                         "index.html",
-                        features=self.feature_names,
+                        features=self.features,
                         metrics=self.metrics,
-                        prediction=int(prediction[0])
+                        prediction=prediction,
+                        error=None
+                    )
+
+                except (ValueError, TypeError) as e:
+
+                    return render_template(
+                        "index.html",
+                        features=self.features,
+                        metrics=self.metrics,
+                        prediction=None,
+                        error=str(e)
                     )
 
                 except Exception as e:
-                    print("Prediction Error:", e)
 
                     return render_template(
                         "index.html",
-                        features=self.feature_names,
+                        features=self.features,
                         metrics=self.metrics,
-                        error=str(e)
-                    ), 400
+                        prediction=None,
+                        error=f"Prediction Error: {str(e)}"
+                    )
 
         except Exception as e:
             print("Route Creation Error:", e)
             raise
 
 
-try:
-    web_app = WineQualityWebApp()
-    app = web_app.app
-
-except Exception as e:
-    print("Flask Application Error:", e)
-    raise
+# Create Flask application for Gunicorn
+web_app = WineQualityWebApp()
+app = web_app.app
 
 
 if __name__ == "__main__":
-    try:
-        port = int(os.environ.get("PORT", 5000))
 
-        app.run(
-            host="0.0.0.0",
-            port=port,
-            debug=False
-        )
-
-    except Exception as e:
-        print("Application Running Error:", e)
-
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False
+    )

@@ -1,180 +1,284 @@
 
-import pandas as pd
-import numpy as np
-import pickle
+import sys
 import os
+import pickle
+import numpy as np
+import pandas as pd
 
 from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, mean_squared_error
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
+
+from sklearn.metrics import (
+    confusion_matrix,
+    accuracy_score,
+    classification_report,
+    mean_squared_error,
+    root_mean_squared_error
+)
 
 
-class WineQuality:
+class WINE:
 
-    def __init__(self):
+    def __init__(self, path):
+
         try:
-            self.data = None
+            self.path = path
+            self.df = None
+
             self.X = None
-            self.y = None
+            self.Y = None
+
             self.X_train = None
             self.X_test = None
-            self.y_train = None
-            self.y_test = None
+            self.Y_train = None
+            self.Y_test = None
+
+            self.best_k = None
             self.model = None
+            self.metrics = {}
 
             self.model_path = "wine_quality_model.pkl"
 
+            self.load_data()
+
         except Exception as e:
             print("Initialization Error:", e)
+            raise
 
+    # Load dataset
     def load_data(self):
+
         try:
-            self.data = pd.read_csv("dataset/WineQT.csv")
+            self.df = pd.read_csv(self.path)
 
-            print("Dataset Loaded Successfully!")
-            print("Dataset Shape:", self.data.shape)
+            # Remove Id column if present
+            self.df = self.df.drop(
+                columns=["Id"],
+                errors="ignore"
+            )
 
-            if "Id" in self.data.columns:
-                self.data.drop("Id", axis=1, inplace=True)
+            # Separate input and output
+            self.X = self.df.drop(columns=["quality"])
+            self.Y = self.df["quality"]
 
-            print("Id Column Removed Successfully!")
-
-            self.X = self.data.drop("quality", axis=1)
-            self.y = self.data["quality"]
-
-            print("Independent Features:", self.X.columns.tolist())
-            print("Target Variable: quality")
+            print("Dataset loaded successfully!")
+            print("Dataset shape:", self.df.shape)
+            print("Input features:", list(self.X.columns))
 
         except Exception as e:
             print("Data Loading Error:", e)
             raise
 
-    def split_data(self):
+    # Split dataset
+    def splitting(self):
+
         try:
-            self.X_train, self.X_test, self.y_train, self.y_test = (
-                train_test_split(
-                    self.X,
-                    self.y,
-                    test_size=0.2,
-                    random_state=42,
-                    stratify=self.y
-                )
+            self.X_train, self.X_test, self.Y_train, self.Y_test = train_test_split(
+                self.X,
+                self.Y,
+                test_size=0.2,
+                random_state=42,
+                stratify=self.Y
             )
 
-            print("Training and Testing Data Split Successfully!")
+            print("\nTraining data:", self.X_train.shape)
+            print("Testing data:", self.X_test.shape)
 
         except Exception as e:
             print("Data Splitting Error:", e)
             raise
 
-    def train_model(self):
+    # Find the best K value
+    def best_k_value(self):
+
         try:
-            self.model = RandomForestClassifier(
-                n_estimators=100,
-                random_state=42
+            # Split training data again for validation
+            X_train, X_valid, Y_train, Y_valid = train_test_split(
+                self.X_train,
+                self.Y_train,
+                test_size=0.2,
+                random_state=42,
+                stratify=self.Y_train
             )
 
-            self.model.fit(self.X_train, self.y_train)
+            best_accuracy = 0
+            best_k = 1
 
-            print("Model Training Completed Successfully!")
+            # Try K values from 1 to 30
+            max_k = min(30, len(X_train))
+
+            print("\nFinding the best K value...\n")
+
+            for k in range(1, max_k + 1):
+
+                model = Pipeline([
+                    ("scaler", StandardScaler()),
+                    ("knn", KNeighborsClassifier(n_neighbors=k))
+                ])
+
+                model.fit(X_train, Y_train)
+
+                prediction = model.predict(X_valid)
+
+                accuracy = accuracy_score(Y_valid, prediction)
+
+                print(f"K = {k}, Validation Accuracy = {accuracy:.4f}")
+
+                if accuracy > best_accuracy:
+                    best_accuracy = accuracy
+                    best_k = k
+
+            self.best_k = best_k
+
+            print("\nBest K value:", self.best_k)
+            print("Best Validation Accuracy:", round(best_accuracy, 4))
 
         except Exception as e:
-            print("Model Training Error:", e)
+            print("Best K Selection Error:", e)
             raise
 
-    def evaluate_model(self):
+    # Train final model using best K
+    def training(self):
+
         try:
-            predictions = self.model.predict(self.X_test)
+            self.model = Pipeline([
+                ("scaler", StandardScaler()),
+                ("knn", KNeighborsClassifier(n_neighbors=self.best_k))
+            ])
+
+            self.model.fit(self.X_train, self.Y_train)
+
+            self.train_prediction = self.model.predict(self.X_train)
+
+            print("\nTraining Confusion Matrix:")
+            print(confusion_matrix(self.Y_train, self.train_prediction))
+
+            print("\nTraining Accuracy:")
+            print(accuracy_score(self.Y_train, self.train_prediction))
+
+            print("\nTraining Classification Report:")
+            print(
+                classification_report(
+                    self.Y_train,
+                    self.train_prediction,
+                    zero_division=0
+                )
+            )
+
+            print("\nModel training completed!")
+
+        except Exception as e:
+            print("Training Error:", e)
+            raise
+
+    # Test model
+    def testing(self):
+
+        try:
+            self.test_prediction = self.model.predict(self.X_test)
 
             accuracy = accuracy_score(
-                self.y_test,
-                predictions
+                self.Y_test,
+                self.test_prediction
             )
 
             mse = mean_squared_error(
-                self.y_test,
-                predictions
+                self.Y_test,
+                self.test_prediction
             )
 
             rmse = np.sqrt(mse)
 
-            print("\n----- Model Evaluation -----")
-            print("Accuracy:", accuracy)
-            print("Accuracy Percentage:", accuracy * 100, "%")
-            print("Mean Squared Error:", mse)
-            print("Root Mean Squared Error:", rmse)
-
-            return {
-                "accuracy": float(accuracy),
+            self.metrics = {
+                "best_k": int(self.best_k),
+                "test_accuracy": float(accuracy),
                 "mse": float(mse),
                 "rmse": float(rmse)
             }
 
+            print("\nTesting Confusion Matrix:")
+            print(confusion_matrix(self.Y_test, self.test_prediction))
+
+            print("\nTesting Accuracy:")
+            print(accuracy)
+
+            print("\nTesting Classification Report:")
+            print(
+                classification_report(
+                    self.Y_test,
+                    self.test_prediction,
+                    zero_division=0
+                )
+            )
+
+            print("\nMSE:", mse)
+            print("RMSE:", rmse)
+
+            print("\nModel testing completed!")
+
         except Exception as e:
-            print("Model Evaluation Error:", e)
+            print("Testing Error:", e)
             raise
 
-    def save_model(self, metrics):
+    # Save trained model
+    def save(self):
+
         try:
             saved_data = {
                 "model": self.model,
                 "features": self.X.columns.tolist(),
-                "metrics": metrics
+                "metrics": self.metrics,
+                "best_k": self.best_k
             }
 
             with open(self.model_path, "wb") as file:
                 pickle.dump(saved_data, file)
 
-            print("\nModel Saved Successfully!")
-            print("File:", self.model_path)
+            print("\nModel saved successfully!")
 
         except Exception as e:
             print("Model Saving Error:", e)
             raise
 
-    def load_model(self):
+    # Load saved model
+    def load_saved_model(self):
+
         try:
             with open(self.model_path, "rb") as file:
                 saved_data = pickle.load(file)
 
-            print("Saved Model Loaded Successfully!")
-
+            print("Saved model loaded successfully!")
             return saved_data
 
         except Exception as e:
             print("Model Loading Error:", e)
             raise
 
-    def predict_quality(self, input_data):
-        try:
-            prediction = self.model.predict(input_data)
+    # Run complete program
+    def main(self):
 
-            return prediction
+        try:
+            self.splitting()
+            self.best_k_value()
+            self.training()
+            self.testing()
+            self.save()
+
+            print("\nAll operations completed successfully!")
 
         except Exception as e:
-            print("Prediction Error:", e)
+            print("Main Program Error:", e)
             raise
 
-    def main(self):
-        try:
-            self.load_data()
-            self.split_data()
-            self.train_model()
 
-            metrics = self.evaluate_model()
-
-            self.save_model(metrics)
-
-            print("\nProject Execution Completed Successfully!")
-
-        except Exception as e:
-            print("Main Execution Error:", e)
-
-
+# Main Program
 if __name__ == "__main__":
+
     try:
-        wine = WineQuality()
-        wine.main()
+        obj = WINE("dataset/WineQT.csv")
+        obj.main()
 
     except Exception as e:
-        print("Program Execution Error:", e)
+        print("Program Failed:", e)

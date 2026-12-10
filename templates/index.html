@@ -5,7 +5,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Wine Quality Prediction</title>
 
     <link rel="stylesheet"
@@ -14,102 +13,120 @@
 
 <body>
 
-<div class="container">
+    <div class="container">
 
-    <header>
-        <h1>Wine Quality Prediction</h1>
-        <p>Predict wine quality using Machine Learning</p>
-    </header>
+        <header>
+            <h1>Wine Quality Prediction</h1>
+            <p>K-Nearest Neighbors Classification</p>
+        </header>
 
-    <section class="form-section">
+        <section class="metrics">
 
-        <h2>Enter Wine Properties</h2>
+            <div class="metric-card">
+                <h3>Best K Value</h3>
+                <p>{{ metrics.get('best_k', 'N/A') }}</p>
+            </div>
 
-        <form action="/predict" method="POST">
+            <div class="metric-card">
+                <h3>Test Accuracy</h3>
+                <p>
+                    {% if metrics.get('test_accuracy') is not none %}
+                        {{ "%.2f"|format(metrics.get('test_accuracy') * 100) }}%
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+            </div>
 
-            <div class="form-grid">
+            <div class="metric-card">
+                <h3>MSE</h3>
+                <p>
+                    {% if metrics.get('mse') is not none %}
+                        {{ "%.4f"|format(metrics.get('mse')) }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+            </div>
 
-                {% for feature in features %}
+            <div class="metric-card">
+                <h3>RMSE</h3>
+                <p>
+                    {% if metrics.get('rmse') is not none %}
+                        {{ "%.4f"|format(metrics.get('rmse')) }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+            </div>
 
-                <div class="input-group">
+        </section>
 
-                    <label for="{{ feature }}">
-                        {{ feature.replace('_', ' ').title() }}
-                    </label>
+        <section class="form-section">
 
-                    <input
-                        type="number"
-                        step="any"
-                        id="{{ feature }}"
-                        name="{{ feature }}"
-                        placeholder="Enter {{ feature }}"
-                        required
-                    >
+            <h2>Enter Wine Properties</h2>
+
+            <p class="description">
+                Enter the chemical properties below to predict wine quality.
+            </p>
+
+            <form action="{{ url_for('predict') }}" method="POST">
+
+                <div class="input-grid">
+
+                    {% for feature in features %}
+
+                    <div class="input-group">
+
+                        <label for="{{ feature }}">
+                            {{ feature|replace('_', ' ')|title }}
+                        </label>
+
+                        <input
+                            type="number"
+                            step="any"
+                            id="{{ feature }}"
+                            name="{{ feature }}"
+                            placeholder="Enter {{ feature }}"
+                            required
+                        >
+
+                    </div>
+
+                    {% endfor %}
 
                 </div>
 
-                {% endfor %}
+                <button type="submit">
+                    Predict Wine Quality
+                </button>
 
+            </form>
+
+            {% if prediction is not none %}
+
+            <div class="result success">
+                <h2>Prediction Result</h2>
+                <p>Predicted Wine Quality: <strong>{{ prediction }}</strong></p>
             </div>
 
-            <button type="submit">
-                Predict Wine Quality
-            </button>
+            {% endif %}
 
-        </form>
+            {% if error %}
 
-    </section>
+            <div class="result error">
+                <p>{{ error }}</p>
+            </div>
 
-    {% if prediction is defined %}
+            {% endif %}
 
-    <div class="result success">
-        <h2>Prediction Result</h2>
-        <p>Predicted Wine Quality:</p>
-        <h1>{{ prediction }}</h1>
+        </section>
+
+        <footer>
+            <p>Wine Quality Classification | KNN Machine Learning Project</p>
+        </footer>
+
     </div>
-
-    {% endif %}
-
-    {% if error %}
-
-    <div class="result error">
-        <h3>Prediction Error</h3>
-        <p>{{ error }}</p>
-    </div>
-
-    {% endif %}
-
-    {% if metrics %}
-
-    <section class="metrics">
-
-        <h2>Model Performance</h2>
-
-        <p>
-            Accuracy:
-            {{ "%.2f"|format(metrics.get('accuracy', 0) * 100) }}%
-        </p>
-
-        <p>
-            MSE:
-            {{ "%.4f"|format(metrics.get('mse', 0)) }}
-        </p>
-
-        <p>
-            RMSE:
-            {{ "%.4f"|format(metrics.get('rmse', 0)) }}
-        </p>
-
-    </section>
-
-    {% endif %}
-
-    <footer>
-        <p>Wine Quality Classification | Machine Learning Project</p>
-        <p>Developed by Sharvan Boppa</p>
-    </footer>
-
-</div>
 
 </body>
 </html>
